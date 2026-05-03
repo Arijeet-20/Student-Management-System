@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+{% block page_sub %}{{ s.roll_no }} &middot; {{ s.department }}{% endblock %}
+{% block topbar_actions %}
+  {% if session.get('role') == 'admin' %}
+  <a href="{{ url_for('link_user', sid=s.id) }}" class="btn btn-secondary">🔗 Link Account</a>
+  {% endif %}
+  <a href="{{ url_for('edit_student', sid=s.id) }}" class="btn btn-secondary">✏️ Edit</a>
+  {% if session.get('role') == 'admin' %}
+  <form method="POST" action="{{ url_for('delete_student', sid=s.id) }}" style="display:inline;" onsubmit="return confirm('Delete {{ s.name }}?');">
+    <button class="btn btn-danger" type="submit">🗑 Delete</button>
+  </form>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('students') }}" class="btn btn-ghost btn-sm" style="margin-bottom:20px;display:inline-flex;">← Back to Students</a>
+
+<!-- PROFILE HEADER -->
+<div class="card mb-6">
+  <div class="card-body" style="display:flex;align-items:center;gap:24px;">
+    <div style="width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,var(--blue),var(--indigo));display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff;flex-shrink:0;">
+      {{ s.name[0] }}
+    </div>
+    <div style="flex:1;">
+      <h2 style="font-size:22px;font-weight:700;margin-bottom:8px;">{{ s.name }}</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="badge badge-blue">{{ s.department }}</span>
+        <span class="badge badge-indigo">Year {{ s.year }}</span>
+        <code class="text-mono" style="background:var(--surface2);padding:3px 8px;border-radius:6px;font-size:12px;">{{ s.roll_no }}</code>
+        {% if s.dob %}<span class="badge badge-violet">DOB: {{ s.dob }}</span>{% endif %}
+      </div>
+    </div>
+    <div style="text-align:center;padding:16px 24px;background:var(--surface2);border-radius:12px;border:1px solid var(--border);">
+      <div class="text-sm text-muted" style="margin-bottom:4px;">CGPA</div>
+      <div style="font-size:36px;font-weight:800;letter-spacing:-1px;color:{% if s.cgpa>=9 %}var(--emerald){% elif s.cgpa>=7 %}var(--blue){% else %}var(--amber){% endif %};">{{ s.cgpa }}</div>
+      <div class="progress" style="width:100px;margin-top:6px;">
+        <div class="progress-bar {% if s.cgpa>=9 %}emerald{% elif s.cgpa>=7 %}blue{% else %}amber{% endif %}" style="width:{{ (s.cgpa/10*100)|int }}%;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="two-col mb-6">
+  <!-- PERSONAL INFO -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">📋 Personal Details</span></div>
+    <div class="card-body">
+      {% for icon, label, val in [
+        ('📧','Email', s.email),
+        ('📱','Phone', s.phone or 'Not provided'),
+        ('📍','Address', s.address or 'Not provided'),
+        ('🎂','Date of Birth', s.dob or 'Not provided'),
+        ('📅','Enrolled', s.created_at[:10]),
+      ] %}
+      <div style="display:flex;gap:12px;padding:8px 0;{% if not loop.last %}border-bottom:1px solid var(--border);{% endif %}">
+        <span style="font-size:16px;width:24px;flex-shrink:0;">{{ icon }}</span>
+        <div>
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);font-weight:700;">{{ label }}</div>
+          <div style="font-size:13px;margin-top:2px;color:var(--text);">{{ val }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ATTENDANCE SUMMARY -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">📅 Attendance Summary</span></div>
+    <div class="card-body">
+      {% if att_sum %}
+        {% set present = att_sum|selectattr('status','eq','Present')|map(attribute='c')|first|default(0) %}
+        {% set pct = (present / total_att * 100)|int if total_att else 0 %}
+        <div style="text-align:center;padding:16px 0 20px;">
+          <div style="font-size:42px;font-weight:800;color:{% if pct>=75 %}var(--emerald){% else %}var(--rose){% endif %};">{{ pct }}%</div>
+          <div class="text-sm text-muted">Overall Attendance</div>
+          {% if pct < 75 %}
+          <div style="margin-top:8px;padding:6px 12px;background:var(--rose-dim);color:var(--rose);border-radius:8px;font-size:12px;font-weight:600;">⚠ Below 75% threshold</div>
+          {% endif %}
+        </div>
+        <div class="progress" style="height:8px;margin-bottom:16px;">
+          <div class="progress-bar {% if pct>=75 %}emerald{% else %}rose{% endif %}" style="width:{{ pct }}%;"></div>
+        </div>
+        {% for row in att_sum %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--border);">
+          <span class="badge {% if row.status=='Present' %}badge-emerald{% elif row.status=='Absent' %}badge-rose{% else %}badge-amber{% endif %}">{{ row.status }}</span>
+          <span style="font-weight:700;font-size:14px;">{{ row.c }} <span class="text-sm text-muted">/ {{ total_att }}</span></span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted text-sm">No attendance data available.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- GRADES -->
+<div class="card mb-6">
+  <div class="card-header"><span class="card-title">📝 Academic Grades</span></div>
+  {% if grades %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Subject</th><th>Semester</th><th>Marks</th><th>Score</th><th>Grade</th></tr>
+      </thead>
+      <tbody>
+        {% for g in grades %}
+        <tr>
+          <td style="font-weight:500;">{{ g.subject }}</td>
+          <td><span class="badge badge-indigo">Sem {{ g.semester }}</span></td>
+          <td>{{ g.marks }}<span class="text-muted">/100</span></td>
+          <td>
+            <div class="flex-center gap-2">
+              <div class="progress" style="width:80px;">
+                <div class="progress-bar {% if g.marks>=90 %}emerald{% elif g.marks>=75 %}blue{% else %}amber{% endif %}" style="width:{{ g.marks }}%;"></div>
+              </div>
+              <span class="text-sm text-muted">{{ g.marks }}%</span>
+            </div>
+          </td>
+          <td><span class="grade-{{ g.grade[0] }}">{{ g.grade }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-muted">No grade records available.</div>
+  {% endif %}
+</div>
+
+<!-- RECENT ATTENDANCE -->
+<div class="card">
+  <div class="card-header"><span class="card-title">📆 Recent Attendance</span></div>
+  {% if recent_att %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Date</th><th>Subject</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for a in recent_att %}
+        <tr>
+          <td class="text-mono">{{ a.date }}</td>
+          <td style="font-weight:500;">{{ a.subject }}</td>
+          <td>
+            <span class="badge {% if a.status=='Present' %}badge-emerald{% elif a.status=='Absent' %}badge-rose{% else %}badge-amber{% endif %}">
+              {{ a.status }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-muted">No attendance records available.</div>
+  {% endif %}
+</div>
+{% endblock %}

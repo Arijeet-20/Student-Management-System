@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}Welcome back, {{ session.get('name') }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('add_student') }}" class="btn btn-primary">+ Add Student</a>
+{% endblock %}
+
+{% block content %}
+<!-- STATS -->
+<div class="stats-grid mb-6">
+  <div class="stat-card blue">
+    <div class="stat-label">Total Students</div>
+    <div class="stat-value blue">{{ total }}</div>
+    <div class="stat-sub">Enrolled across all departments</div>
+    <div class="stat-icon">👥</div>
+  </div>
+  <div class="stat-card indigo">
+    <div class="stat-label">Departments</div>
+    <div class="stat-value indigo">{{ depts|length }}</div>
+    <div class="stat-sub">Active academic programs</div>
+    <div class="stat-icon">🏛️</div>
+  </div>
+  <div class="stat-card emerald">
+    <div class="stat-label">Avg CGPA</div>
+    <div class="stat-value emerald">{{ avg_cgpa }}</div>
+    <div class="stat-sub">Institutional average</div>
+    <div class="stat-icon">🎓</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-label">Present Today</div>
+    <div class="stat-value amber">{{ present_today }}</div>
+    <div class="stat-sub">Students marked present</div>
+    <div class="stat-icon">✅</div>
+  </div>
+</div>
+
+<!-- MIDDLE ROW -->
+<div class="two-col mb-6">
+
+  <!-- TOP PERFORMERS -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🏆 Top Performers</span>
+      <a href="{{ url_for('students') }}" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+    {% for s in top %}
+    {% set colors = ['blue','indigo','violet','emerald','amber'] %}
+    {% set color = colors[loop.index0 % 5] %}
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 20px;border-top:{% if not loop.first %}1px solid var(--border){% else %}none{% endif %};">
+      <span style="font-size:13px;font-weight:700;color:var(--text3);width:18px;text-align:center;">{{ loop.index }}</span>
+      <div class="avatar avatar-{{ color }}">{{ s.name[0] }}</div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:600;">{{ s.name }}</div>
+        <div class="text-sm text-muted">{{ s.roll_no }} &middot; {{ s.department }}</div>
+      </div>
+      <span class="badge badge-emerald">{{ s.cgpa }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- DEPARTMENT DISTRIBUTION -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🏛️ Department Distribution</span>
+    </div>
+    <div style="padding:16px 20px;">
+      {% set dept_colors = ['blue','indigo','emerald','amber','violet','rose'] %}
+      {% for d in depts %}
+      {% set color = dept_colors[loop.index0 % 6] %}
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+          <span style="font-size:13px;font-weight:500;">{{ d.department }}</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="text-sm text-muted">{{ d.c }} students</span>
+            <span style="font-size:12px;font-weight:600;color:var(--{{ color }});">{{ (d.c/total*100)|int }}%</span>
+          </div>
+        </div>
+        <div class="progress">
+          <div class="progress-bar {{ color }}" style="width:{{ (d.c/total*100)|int }}%;"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- RECENT STUDENTS -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">🆕 Recently Enrolled</span>
+    <a href="{{ url_for('students') }}" class="btn btn-ghost btn-sm">View All →</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Roll No</th>
+          <th>Department</th>
+          <th>Year</th>
+          <th>CGPA</th>
+          <th>Enrolled</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in recent %}
+        <tr>
+          <td>
+            <div class="flex-center gap-2">
+              <div class="avatar avatar-blue">{{ s.name[0] }}</div>
+              <div>
+                <div style="font-weight:600;font-size:13px;">{{ s.name }}</div>
+                <div class="text-sm text-muted">{{ s.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td><code class="text-mono">{{ s.roll_no }}</code></td>
+          <td><span class="badge badge-blue">{{ s.department }}</span></td>
+          <td><span class="badge badge-indigo">Yr {{ s.year }}</span></td>
+          <td>
+            <div class="flex-center gap-2">
+              <span style="font-weight:600;color:{% if s.cgpa >= 9 %}var(--emerald){% elif s.cgpa >= 7 %}var(--blue){% else %}var(--amber){% endif %};">{{ s.cgpa }}</span>
+              <div class="progress" style="width:48px;">
+                <div class="progress-bar {% if s.cgpa >= 9 %}emerald{% elif s.cgpa >= 7 %}blue{% else %}amber{% endif %}" style="width:{{ (s.cgpa/10*100)|int }}%;"></div>
+              </div>
+            </div>
+          </td>
+          <td class="text-sm text-muted">{{ s.created_at[:10] }}</td>
+          <td><a href="{{ url_for('student_detail', sid=s.id) }}" class="btn btn-secondary btn-sm">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Add User{% endblock %}
+{% block page_title %}Add User{% endblock %}
+{% block page_sub %}Create a new system user{% endblock %}
+
+{% block content %}
+<div style="max-width:520px;">
+  <a href="{{ url_for('users') }}" class="btn btn-secondary" style="margin-bottom:20px;display:inline-flex;">← Back to Users</a>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">🔐 New User Account</span></div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('add_user') }}">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label">Full Name *</label>
+            <input class="form-control" type="text" name="name" placeholder="e.g. Prof. Ramesh Kumar" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Username *</label>
+            <input class="form-control" type="text" name="username" placeholder="e.g. teacher3" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password *</label>
+            <input class="form-control" type="password" name="password" placeholder="Minimum 6 characters" required/>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Role *</label>
+            <select class="form-control" name="role" required>
+              <option value="">Select Role</option>
+              <option value="admin">Admin — Full access including delete &amp; user management</option>
+              <option value="teacher">Teacher — Add/edit students, mark attendance, view reports</option>
+              <option value="student">Student — View-only portal access</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-top:16px;">
+          <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:8px;">Role Permissions</p>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text2);">
+            <span><span class="role-admin">Admin</span> &nbsp;Full CRUD on students, mark attendance, view reports, manage users</span>
+            <span><span class="role-teacher">Teacher</span> &nbsp;Add/edit students (no delete), mark attendance, view reports</span>
+            <span><span class="role-student">Student</span> &nbsp;Search &amp; view own profile, attendance, grades via portal</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
+          <button class="btn btn-primary" type="submit">✅ Create User</button>
+          <a href="{{ url_for('users') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Link Account — {{ student.name }}{% endblock %}
+{% block page_title %}Link User Account{% endblock %}
+{% block page_sub %}Assign login credentials to {{ student.name }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('student_detail', sid=student.id) }}" class="btn btn-secondary">← Back to Profile</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:680px;">
+
+  <!-- STUDENT CARD -->
+  <div class="card mb-6">
+    <div class="card-body" style="display:flex;align-items:center;gap:16px;">
+      <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--indigo));display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff;flex-shrink:0;">
+        {{ student.name[0] }}
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:16px;font-weight:700;">{{ student.name }}</div>
+        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+          <code class="text-mono" style="background:var(--surface2);padding:2px 8px;border-radius:6px;">{{ student.roll_no }}</code>
+          <span class="badge badge-blue">{{ student.department }}</span>
+          <span class="badge badge-indigo">Year {{ student.year }}</span>
+        </div>
+      </div>
+      <!-- CURRENT LINK STATUS -->
+      <div style="text-align:right;">
+        {% if linked_user %}
+        <div style="padding:10px 16px;background:var(--emerald-dim);border:1px solid rgba(16,185,129,.3);border-radius:var(--radius);text-align:center;">
+          <div style="font-size:10px;font-weight:700;color:var(--emerald);text-transform:uppercase;letter-spacing:.5px;">Linked Account</div>
+          <div style="font-weight:700;font-size:14px;color:var(--emerald);margin-top:3px;">@{{ linked_user.username }}</div>
+        </div>
+        {% else %}
+        <div style="padding:10px 16px;background:var(--rose-dim);border:1px solid rgba(244,63,94,.3);border-radius:var(--radius);text-align:center;">
+          <div style="font-size:10px;font-weight:700;color:var(--rose);text-transform:uppercase;letter-spacing:.5px;">No Account</div>
+          <div style="font-size:12px;color:var(--rose);margin-top:3px;">Cannot log in yet</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- CURRENTLY LINKED -->
+  {% if linked_user %}
+  <div class="card mb-6">
+    <div class="card-header">
+      <span class="card-title">✅ Currently Linked Account</span>
+    </div>
+    <div class="card-body">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="user-avatar" style="width:44px;height:44px;border-radius:10px;font-size:16px;">{{ linked_user.name[0] }}</div>
+        <div style="flex:1;">
+          <div style="font-weight:600;font-size:14px;">{{ linked_user.name }}</div>
+          <div class="text-sm text-muted">@{{ linked_user.username }} &middot; Role: <span class="role-{{ linked_user.role }}">{{ linked_user.role }}</span></div>
+          <div class="text-sm text-muted">Created: {{ linked_user.created_at[:10] }}</div>
+        </div>
+        <form method="POST" action="{{ url_for('link_user', sid=student.id) }}" onsubmit="return confirm('Unlink this account from {{ student.name }}?');">
+          <input type="hidden" name="action" value="unlink"/>
+          <button class="btn btn-danger btn-sm" type="submit">🔗 Unlink</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- OPTION 1: LINK EXISTING ACCOUNT -->
+  <div class="card mb-6">
+    <div class="card-header">
+      <span class="card-title">🔗 Option 1 — Link an Existing Account</span>
+    </div>
+    <div class="card-body">
+      <p class="text-sm text-muted" style="margin-bottom:16px;">
+        Select an existing <span class="role-student">student</span> role user account to link to this student record.
+        Only unlinked accounts are shown.
+      </p>
+      {% if available_users %}
+      <form method="POST" action="{{ url_for('link_user', sid=student.id) }}">
+        <input type="hidden" name="action" value="link_existing"/>
+        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;min-width:200px;">
+            <label class="form-label">Select User Account</label>
+            <select class="form-control" name="user_id" required>
+              <option value="">— Choose an account —</option>
+              {% for u in available_users %}
+              <option value="{{ u.id }}" {% if linked_user and u.id == linked_user.id %}selected{% endif %}>
+                @{{ u.username }} — {{ u.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-primary" type="submit" style="margin-bottom:0;">🔗 Link Account</button>
+        </div>
+      </form>
+      {% else %}
+      <div style="padding:16px;background:var(--surface2);border-radius:var(--radius);text-align:center;">
+        <p class="text-sm text-muted">No available student accounts to link.</p>
+        <p class="text-sm text-muted" style="margin-top:4px;">Create a new one below or via <a href="{{ url_for('users') }}" style="color:var(--blue);">User Management</a>.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- OPTION 2: CREATE NEW ACCOUNT -->
+  <div class="card mb-6">
+    <div class="card-header">
+      <span class="card-title">➕ Option 2 — Create New Account &amp; Link</span>
+    </div>
+    <div class="card-body">
+      <p class="text-sm text-muted" style="margin-bottom:16px;">
+        Create a brand-new login account for <strong style="color:var(--text);">{{ student.name }}</strong> and automatically link it.
+        The role will be set to <span class="role-student">student</span>.
+      </p>
+      <form method="POST" action="{{ url_for('link_user', sid=student.id) }}">
+        <input type="hidden" name="action" value="create_and_link"/>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Username *</label>
+            <input class="form-control" type="text" name="username"
+                   placeholder="e.g. {{ student.roll_no|lower }}"
+                   value="{{ student.roll_no|lower }}" required/>
+            <span class="text-sm text-muted" style="margin-top:4px;">Student will use this to log in</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password *</label>
+            <input class="form-control" type="password" name="password"
+                   placeholder="Minimum 6 characters" required minlength="6"/>
+            <span class="text-sm text-muted" style="margin-top:4px;">Share this with the student</span>
+          </div>
+        </div>
+
+        <!-- SUGGESTED DEFAULTS BOX -->
+        <div style="background:var(--blue-dim);border:1px solid rgba(59,130,246,.2);border-radius:var(--radius);padding:12px 16px;margin:16px 0;display:flex;gap:12px;align-items:flex-start;">
+          <span style="font-size:16px;">💡</span>
+          <div>
+            <div style="font-size:12px;font-weight:600;color:var(--blue);margin-bottom:4px;">Suggested Defaults</div>
+            <div class="text-sm text-muted">
+              Username: <code style="color:var(--text);">{{ student.roll_no|lower }}</code> &nbsp;|&nbsp;
+              Password: <code style="color:var(--text);">{{ student.roll_no|lower }}@123</code><br/>
+              Ask the student to change their password after first login.
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;padding-top:16px;border-top:1px solid var(--border);">
+          <button class="btn btn-primary" type="submit">✅ Create &amp; Link Account</button>
+          <a href="{{ url_for('student_detail', sid=student.id) }}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:10px;">How It Works</div>
+    <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text2);">
+      <div style="display:flex;gap:10px;">
+        <span style="color:var(--blue);font-weight:700;flex-shrink:0;">1.</span>
+        Admin creates or links a <span class="role-student">student</span> user account to this student record.
+      </div>
+      <div style="display:flex;gap:10px;">
+        <span style="color:var(--blue);font-weight:700;flex-shrink:0;">2.</span>
+        Student logs in at <code style="color:var(--text);">http://localhost:5000</code> with their credentials.
+      </div>
+      <div style="display:flex;gap:10px;">
+        <span style="color:var(--blue);font-weight:700;flex-shrink:0;">3.</span>
+        They are taken to the <strong style="color:var(--text);">Student Portal</strong> and automatically see their own profile, attendance, and grades.
+      </div>
+      <div style="display:flex;gap:10px;">
+        <span style="color:var(--blue);font-weight:700;flex-shrink:0;">4.</span>
+        Student can change their password via the <strong style="color:var(--text);">🔑 key icon</strong> in the portal header.
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

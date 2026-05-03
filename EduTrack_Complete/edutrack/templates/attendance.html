@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Attendance{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+{% block page_sub %}Mark and manage student attendance{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('download_attendance', dept=dept, subject=subject, period='monthly') }}" class="btn btn-success">⬇ Download Excel</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- FILTERS -->
+<div class="card mb-6">
+  <form method="GET" action="{{ url_for('attendance') }}">
+    <div class="filter-bar" style="gap:12px;">
+      <div>
+        <label class="form-label" style="display:block;margin-bottom:5px;">Department</label>
+        <select class="form-control" name="dept" style="width:180px;" onchange="this.form.submit()">
+          {% for d in all_depts %}
+          <option value="{{ d }}" {% if d == dept %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label" style="display:block;margin-bottom:5px;">Subject</label>
+        <select class="form-control" name="subject" style="width:180px;">
+          {% for subj in subjects %}
+          <option value="{{ subj }}" {% if subj == subject %}selected{% endif %}>{{ subj }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label" style="display:block;margin-bottom:5px;">Date</label>
+        <input class="form-control" type="date" name="date" value="{{ sel_date }}" style="width:160px;"/>
+      </div>
+      <div style="align-self:flex-end;">
+        <button class="btn btn-primary" type="submit">Load Students</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- MARK ATTENDANCE -->
+{% if students %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">📋 Mark Attendance</div>
+      <div class="text-sm text-muted" style="margin-top:2px;">{{ dept }} &middot; {{ subject }} &middot; {{ sel_date }}</div>
+    </div>
+    <div class="flex-center gap-2">
+      <button class="btn btn-secondary btn-sm" id="mark-all-present">✅ All Present</button>
+      <button class="btn btn-secondary btn-sm" id="mark-all-absent">❌ All Absent</button>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('save_attendance') }}">
+    <input type="hidden" name="dept" value="{{ dept }}"/>
+    <input type="hidden" name="date" value="{{ sel_date }}"/>
+    <input type="hidden" name="subject" value="{{ subject }}"/>
+
+    {% for s in students %}
+    {% set current = existing.get(s.id, 'Present') %}
+    <div class="att-row">
+      <div class="avatar avatar-blue">{{ s.name[0] }}</div>
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:13px;">{{ s.name }}</div>
+        <div class="text-sm text-muted">{{ s.roll_no }}</div>
+      </div>
+      <div class="att-status-group">
+        <input type="radio" id="p_{{ s.id }}" name="status_{{ s.id }}" value="Present" class="att-radio present" {% if current == 'Present' %}checked{% endif %}/>
+        <label for="p_{{ s.id }}" class="att-label">Present</label>
+
+        <input type="radio" id="a_{{ s.id }}" name="status_{{ s.id }}" value="Absent" class="att-radio absent" {% if current == 'Absent' %}checked{% endif %}/>
+        <label for="a_{{ s.id }}" class="att-label">Absent</label>
+
+        <input type="radio" id="l_{{ s.id }}" name="status_{{ s.id }}" value="Late" class="att-radio late" {% if current == 'Late' %}checked{% endif %}/>
+        <label for="l_{{ s.id }}" class="att-label">Late</label>
+      </div>
+    </div>
+    {% endfor %}
+
+    <div class="card-footer" style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="text-sm text-muted">{{ students|length }} students &middot; {{ subject }} &middot; {{ sel_date }}</span>
+      <button class="btn btn-primary" type="submit">💾 Save Attendance</button>
+    </div>
+  </form>
+</div>
+
+{% else %}
+<div class="card">
+  <div class="card-body" style="text-align:center;padding:48px;color:var(--text3);">
+    No students found in the selected department.
+  </div>
+</div>
+{% endif %}
+
+<!-- DOWNLOAD OPTIONS -->
+<div class="card" style="margin-top:20px;">
+  <div class="card-header"><span class="card-title">⬇ Download Attendance Report</span></div>
+  <div class="card-body">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+      <span class="text-sm text-muted">Download as CSV (Excel compatible) for:</span>
+      {% for period, label in [('daily','Today'),('weekly','This Week'),('monthly','This Month'),('yearly','This Year')] %}
+      <a href="{{ url_for('download_attendance', dept=dept, subject=subject, period=period) }}" class="btn btn-secondary btn-sm">⬇ {{ label }}</a>
+      {% endfor %}
+      <a href="{{ url_for('download_attendance', period='monthly') }}" class="btn btn-success btn-sm">⬇ All Departments</a>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('mark-all-present').addEventListener('click', function(e) {
+  e.preventDefault();
+  document.querySelectorAll('.att-radio.present').forEach(r => r.checked = true);
+});
+document.getElementById('mark-all-absent').addEventListener('click', function(e) {
+  e.preventDefault();
+  document.querySelectorAll('.att-radio.absent').forEach(r => r.checked = true);
+});
+</script>
+{% endblock %}

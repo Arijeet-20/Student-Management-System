@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Login — EduTrack</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card">
+    <div class="brand">
+      <div class="brand-icon" style="background:linear-gradient(135deg,#3b82f6,#6366f1);display:flex;align-items:center;justify-content:center;font-size:22px;width:44px;height:44px;border-radius:12px;">🎓</div>
+      <div>
+        <h1>EduTrack</h1>
+        <p>Enterprise Student Management System</p>
+      </div>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-error">
+      <span>✕</span> {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('login') }}">
+      <div class="form-group" style="margin-bottom:16px;">
+        <label class="form-label">Username</label>
+        <input class="form-control" type="text" name="username" placeholder="Enter your username" required autofocus/>
+      </div>
+      <div class="form-group" style="margin-bottom:24px;">
+        <label class="form-label">Password</label>
+        <input class="form-control" type="password" name="password" placeholder="Enter your password" required/>
+      </div>
+      <button class="btn btn-primary w-full btn-lg" type="submit" style="width:100%;justify-content:center;">
+        Sign In →
+      </button>
+    </form>
+
+    <div class="hint-box">
+      <p>Demo Credentials</p>
+      <code>
+        admin / admin123 &nbsp;(Full Access)<br/>
+        teacher1 / teacher123 &nbsp;(Teacher)<br/>
+        student1 / student123 &nbsp;(Student)
+      </code>
+    </div>
+  </div>
+</div>
+</body>
+</html>

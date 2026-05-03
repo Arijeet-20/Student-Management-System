@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>{% block title %}EduTrack{% endblock %} — Enterprise SMS</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">🎓</div>
+      <div class="brand-text">
+        <h1>EduTrack</h1>
+        <p>Student Management</p>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-group">
+        <div class="nav-label">Overview</div>
+        <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+          <span class="nav-icon">📊</span> Dashboard
+        </a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Academic</div>
+        <a href="{{ url_for('students') }}" class="nav-item {% if 'student' in request.endpoint and 'portal' not in request.endpoint %}active{% endif %}">
+          <span class="nav-icon">👥</span> Students
+        </a>
+        <a href="{{ url_for('attendance') }}" class="nav-item {% if 'attendance' in request.endpoint %}active{% endif %}">
+          <span class="nav-icon">📋</span> Attendance
+        </a>
+        <a href="{{ url_for('reports') }}" class="nav-item {% if request.endpoint == 'reports' %}active{% endif %}">
+          <span class="nav-icon">📈</span> Reports
+        </a>
+      </div>
+
+      {% if session.get('role') == 'admin' %}
+      <div class="nav-group">
+        <div class="nav-label">Administration</div>
+        <a href="{{ url_for('users') }}" class="nav-item {% if 'user' in request.endpoint %}active{% endif %}">
+          <span class="nav-icon">🔐</span> User Management
+        </a>
+      </div>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar">{{ session.get('name','U')[0] }}</div>
+        <div class="user-info">
+          <div class="user-name">{{ session.get('name','User') }}</div>
+          <div class="user-role">{{ session.get('role','') }}</div>
+        </div>
+        <a href="{{ url_for('change_password') }}" class="logout-btn" title="Change Password" style="margin-right:2px;">🔑</a>
+        <a href="{{ url_for('logout') }}" class="logout-btn" title="Logout">⏏</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h2>{% block page_title %}Dashboard{% endblock %}</h2>
+        <p>{% block page_sub %}{% endblock %}</p>
+      </div>
+      <div class="topbar-right">
+        {% block topbar_actions %}{% endblock %}
+      </div>
+    </header>
+
+    <main class="page-body">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for cat, msg in messages %}
+            <div class="alert alert-{{ cat }}">
+              <span>{% if cat == 'success' %}✓{% elif cat == 'error' %}✕{% else %}ℹ{% endif %}</span>
+              {{ msg }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+</div>
+</body>
+</html>
